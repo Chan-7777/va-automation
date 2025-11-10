@@ -1,0 +1,88 @@
+{
+  "config": {
+    "name": "indian-va-wholesale-automation",
+    "version": "1.0.0",
+    "description": "Automated VA agency for US wholesalers from India",
+    "servers": {
+      "main": {
+        "command": "node",
+        "args": [
+          "./mcp-server/index.js"
+        ],
+        "env": {
+          "TIMEZONE": "Asia/Kolkata",
+          "TARGET_MARKET": "US",
+          "SERVICE_TYPE": "wholesale_va"
+        }
+      }
+    },
+    "tools": {
+      "clientAcquisition": {
+        "description": "Automatically finds and contacts US wholesalers",
+        "endpoints": [
+          "findWholesalers",
+          "sendOutreach",
+          "trackResponses",
+          "scheduleFollowups"
+        ]
+      },
+      "serviceDelivery": {
+        "description": "Delivers VA services automatically",
+        "endpoints": [
+          "propertyResearch",
+          "skipTracing",
+          "dealAnalysis",
+          "crmManagement",
+          "documentPreparation"
+        ]
+      },
+      "clientManagement": {
+        "description": "Manages client relationships",
+        "endpoints": [
+          "onboarding",
+          "dailyReporting",
+          "billing",
+          "retention"
+        ]
+      },
+      "teamManagement": {
+        "description": "Manages Indian VA team",
+        "endpoints": [
+          "taskAssignment",
+          "qualityControl",
+          "training",
+          "payroll"
+        ]
+      }
+    },
+    "integrations": {
+      "n8n": {
+        "url": "http://localhost:5678",
+        "workflows": [
+          "client-acquisition",
+          "service-delivery",
+          "team-management",
+          "financial-tracking"
+        ]
+      },
+      "apis": {
+        "propstream": "${PROPSTREAM_API_KEY}",
+        "skipTrace": "${SKIP_TRACE_API_KEY}",
+        "linkedin": "${LINKEDIN_API_KEY}",
+        "facebook": "${FACEBOOK_API_KEY}",
+        "upwork": "${UPWORK_API_KEY}",
+        "wise": "${WISE_API_KEY}",
+        "sendgrid": "${SENDGRID_API_KEY}",
+        "twilio": "${TWILIO_API_KEY}",
+        "calendly": "${CALENDLY_API_KEY}",
+        "stripe": "${STRIPE_API_KEY}"
+      }
+    }
+  },
+  "files": {
+    "mcp-config.json": "{\n  \"name\": \"indian-va-wholesale-automation\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Automated VA agency for US wholesalers from India\",\n  \"servers\": {\n    \"main\": {\n      \"command\": \"node\",\n      \"args\": [\n        \"./mcp-server/index.js\"\n      ],\n      \"env\": {\n        \"TIMEZONE\": \"Asia/Kolkata\",\n        \"TARGET_MARKET\": \"US\",\n        \"SERVICE_TYPE\": \"wholesale_va\"\n      }\n    }\n  },\n  \"tools\": {\n    \"clientAcquisition\": {\n      \"description\": \"Automatically finds and contacts US wholesalers\",\n      \"endpoints\": [\n        \"findWholesalers\",\n        \"sendOutreach\",\n        \"trackResponses\",\n        \"scheduleFollowups\"\n      ]\n    },\n    \"serviceDelivery\": {\n      \"description\": \"Delivers VA services automatically\",\n      \"endpoints\": [\n        \"propertyResearch\",\n        \"skipTracing\",\n        \"dealAnalysis\",\n        \"crmManagement\",\n        \"documentPreparation\"\n      ]\n    },\n    \"clientManagement\": {\n      \"description\": \"Manages client relationships\",\n      \"endpoints\": [\n        \"onboarding\",\n        \"dailyReporting\",\n        \"billing\",\n        \"retention\"\n      ]\n    },\n    \"teamManagement\": {\n      \"description\": \"Manages Indian VA team\",\n      \"endpoints\": [\n        \"taskAssignment\",\n        \"qualityControl\",\n        \"training\",\n        \"payroll\"\n      ]\n    }\n  },\n  \"integrations\": {\n    \"n8n\": {\n      \"url\": \"http://localhost:5678\",\n      \"workflows\": [\n        \"client-acquisition\",\n        \"service-delivery\",\n        \"team-management\",\n        \"financial-tracking\"\n      ]\n    },\n    \"apis\": {\n      \"propstream\": \"${PROPSTREAM_API_KEY}\",\n      \"skipTrace\": \"${SKIP_TRACE_API_KEY}\",\n      \"linkedin\": \"${LINKEDIN_API_KEY}\",\n      \"facebook\": \"${FACEBOOK_API_KEY}\",\n      \"upwork\": \"${UPWORK_API_KEY}\",\n      \"wise\": \"${WISE_API_KEY}\",\n      \"sendgrid\": \"${SENDGRID_API_KEY}\",\n      \"twilio\": \"${TWILIO_API_KEY}\",\n      \"calendly\": \"${CALENDLY_API_KEY}\",\n      \"stripe\": \"${STRIPE_API_KEY}\"\n    }\n  }\n}",
+    "mcp-server-index.js": "\n// mcp-server/index.js\nconst { Server } = require('@modelcontextprotocol/sdk');\nconst ClientAcquisition = require('./tools/client-acquisition');\nconst ServiceDelivery = require('./tools/service-delivery');\nconst ClientManagement = require('./tools/client-management');\nconst TeamManagement = require('./tools/team-management');\n\nclass IndianVAAgencyServer extends Server {\n    constructor() {\n        super({\n            name: 'indian-va-wholesale-automation',\n            version: '1.0.0'\n        });\n\n        this.initializeTools();\n        this.startAutomation();\n    }\n\n    async initializeTools() {\n        // Register all automation tools\n        this.clientAcquisition = new ClientAcquisition();\n        this.serviceDelivery = new ServiceDelivery();\n        this.clientManagement = new ClientManagement();\n        this.teamManagement = new TeamManagement();\n\n        // Connect to N8N\n        this.n8n = await this.connectToN8N();\n    }\n\n    async startAutomation() {\n        console.log('\ud83d\ude80 Starting Indian VA Agency Automation...');\n\n        // Start all automated processes\n        await Promise.all([\n            this.runClientAcquisition(),\n            this.runServiceDelivery(),\n            this.runClientManagement(),\n            this.runTeamManagement()\n        ]);\n    }\n\n    async runClientAcquisition() {\n        // Runs 24/7 to find new clients\n        setInterval(async () => {\n            const prospects = await this.clientAcquisition.findNewProspects();\n            await this.clientAcquisition.sendPersonalizedOutreach(prospects);\n            await this.clientAcquisition.handleResponses();\n            await this.clientAcquisition.nurturePipeline();\n        }, 3600000); // Every hour\n    }\n\n    async runServiceDelivery() {\n        // Delivers services to all active clients\n        setInterval(async () => {\n            const clients = await this.getActiveClients();\n\n            for (const client of clients) {\n                await this.serviceDelivery.executeDaily(client);\n            }\n        }, 86400000); // Daily\n    }\n\n    async runClientManagement() {\n        // Manages relationships and billing\n        setInterval(async () => {\n            await this.clientManagement.sendDailyReports();\n            await this.clientManagement.processBilling();\n            await this.clientManagement.checkSatisfaction();\n        }, 86400000); // Daily\n    }\n\n    async runTeamManagement() {\n        // Manages your Indian VA team\n        setInterval(async () => {\n            await this.teamManagement.assignTasks();\n            await this.teamManagement.monitorQuality();\n            await this.teamManagement.processPayroll();\n        }, 86400000); // Daily\n    }\n}\n\nmodule.exports = IndianVAAgencyServer;\n",
+    "client-acquisition.js": "\n// mcp-server/tools/client-acquisition.js\nconst { Tool } = require('@modelcontextprotocol/sdk');\n\nclass ClientAcquisition extends Tool {\n    constructor() {\n        super({\n            name: 'clientAcquisition',\n            description: 'Automatically acquires US wholesale clients'\n        });\n    }\n\n    async findNewProspects() {\n        const sources = [\n            await this.scrapeLinkedIn(),\n            await this.scrapeFacebookGroups(),\n            await this.scrapeUpwork(),\n            await this.scrapeBiggerPockets(),\n            await this.scrapeYellowPages()\n        ];\n\n        return this.qualifyProspects(sources.flat());\n    }\n\n    async scrapeLinkedIn() {\n        // Search for US wholesalers\n        const searchQueries = [\n            'real estate wholesaler',\n            'wholesale real estate investor',\n            'real estate investor wholesale',\n            'we buy houses',\n            'cash home buyer'\n        ];\n\n        const prospects = [];\n        for (const query of searchQueries) {\n            const results = await this.linkedInAPI.search({\n                keywords: query,\n                location: 'United States',\n                industry: 'Real Estate'\n            });\n\n            prospects.push(...results);\n        }\n\n        return prospects;\n    }\n\n    async scrapeFacebookGroups() {\n        const groups = [\n            'Wholesale Real Estate Nationwide',\n            'Real Estate Wholesaling',\n            'Wholesaling Houses Elite',\n            'Real Estate Wholesalers Network',\n            'Wholesale Real Estate Deals'\n        ];\n\n        const prospects = [];\n        for (const group of groups) {\n            const members = await this.facebookAPI.getGroupMembers(group);\n            const posts = await this.facebookAPI.getRecentPosts(group);\n\n            // Find active wholesalers\n            const activeUsers = posts\n                .filter(post => this.isWholesaleRelated(post))\n                .map(post => post.author);\n\n            prospects.push(...activeUsers);\n        }\n\n        return prospects;\n    }\n\n    async sendPersonalizedOutreach(prospects) {\n        for (const prospect of prospects) {\n            const message = await this.generatePersonalizedMessage(prospect);\n\n            // Multi-channel outreach\n            await Promise.all([\n                this.sendLinkedInMessage(prospect, message.linkedin),\n                this.sendEmail(prospect, message.email),\n                this.sendFacebookMessage(prospect, message.facebook)\n            ]);\n\n            // Track outreach\n            await this.logOutreach(prospect);\n        }\n    }\n\n    async generatePersonalizedMessage(prospect) {\n        const template = {\n            linkedin: `Hi ${prospect.firstName},\n\nI noticed you're actively wholesaling in ${prospect.location}. \n\nI run a team in India that helps US wholesalers like you save 30+ hours/week by handling:\n\u2022 Skip tracing & lead generation\n\u2022 Property analysis & comps\n\u2022 CRM management\n\u2022 Document preparation\n\nWe work while you sleep (literally - 10.5 hour time difference).\n\nInterested in a FREE week trial? No credit card needed.\n\nBest,\n[Your Name]`,\n\n            email: {\n                subject: `${prospect.firstName}, save 30 hrs/week on your wholesale business`,\n                body: `Full email template here...`\n            },\n\n            facebook: `Hey ${prospect.firstName}! Saw your post about wholesaling...`\n        };\n\n        return template;\n    }\n\n    async handleResponses() {\n        const responses = await this.getNewResponses();\n\n        for (const response of responses) {\n            if (response.interested) {\n                await this.scheduleCall(response);\n                await this.sendOnboardingInfo(response);\n            } else if (response.maybelater) {\n                await this.addToNurtureCampaign(response);\n            }\n        }\n    }\n}\n\nmodule.exports = ClientAcquisition;\n"
+  },
+  "setup_script": "#!/bin/bash\n# setup.sh - Complete automation setup for Indian VA Agency\n\necho \"\ud83d\ude80 Setting up Indian VA Agency Automation System...\"\n\n# Install Node.js and NPM\ncurl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -\nsudo apt-get install -y nodejs\n\n# Install MCP SDK\nnpm install @modelcontextprotocol/sdk\n\n# Install N8N\nnpm install -g n8n\n\n# Install required packages\nnpm install express axios puppeteer cheerio node-cron\nnpm install stripe twilio @sendgrid/mail\nnpm install linkedin-api facebook-graph-api\n\n# Create directory structure\nmkdir -p mcp-server/tools\nmkdir -p n8n-workflows\nmkdir -p data\nmkdir -p logs\n\n# Copy configuration files\ncp mcp-config.json ./\ncp mcp-server-index.js ./mcp-server/index.js\ncp client-acquisition.js ./mcp-server/tools/\n\n# Set up environment variables\ncat > .env << EOL\n# API Keys (Get these from respective platforms)\nPROPSTREAM_API_KEY=your_key_here\nLINKEDIN_API_KEY=your_key_here\nFACEBOOK_API_KEY=your_key_here\nUPWORK_API_KEY=your_key_here\nSENDGRID_API_KEY=your_key_here\nTWILIO_API_KEY=your_key_here\nSTRIPE_API_KEY=your_key_here\nWISE_API_KEY=your_key_here\n\n# Your Details\nYOUR_NAME=Your Name\nYOUR_EMAIL=your@email.com\nYOUR_PHONE=+91XXXXXXXXXX\nYOUR_TIMEZONE=Asia/Kolkata\nEOL\n\necho \"\u2705 Setup complete! Now run: npm start\"\n"
+}
