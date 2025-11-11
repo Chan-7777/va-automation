@@ -12,6 +12,7 @@ export const API_ENDPOINTS = {
   // Prospects
   prospectsImportCSV: `${API_URL}/api/prospects/import-csv`,
   prospects: `${API_URL}/api/prospects`,
+  prospectEnrich: (id) => `${API_URL}/api/prospects/${id}/enrich`,
 
   // Status
   status: `${API_URL}/api/status`,

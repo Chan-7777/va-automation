@@ -78,12 +78,22 @@ class CSVParser {
              null;
     };
 
+    const getLinkedInUrl = () => {
+      return row['LinkedIn URL'] ||
+             row['LinkedIn Profile'] ||
+             row['linkedin_url'] ||
+             row['LinkedIn'] ||
+             row['Linkedin Url'] ||
+             null;
+    };
+
     return {
       name: getName(),
       email: getEmail(),
       location: getLocation(),
       company: getCompany(),
       title: getTitle(),
+      linkedinUrl: getLinkedInUrl(),
       source: 'apollo',
       status: 'new'
     };

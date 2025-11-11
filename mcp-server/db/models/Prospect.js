@@ -8,10 +8,14 @@ module.exports = (sequelize) => {
     phone: DataTypes.STRING,
     company: DataTypes.STRING,
     location: DataTypes.STRING,
-    source: { type: DataTypes.ENUM('linkedin', 'facebook', 'upwork', 'yellowpages', 'biggerpockets'), allowNull: false },
+    source: { type: DataTypes.ENUM('linkedin', 'facebook', 'upwork', 'yellowpages', 'biggerpockets', 'apollo'), allowNull: false },
     status: { type: DataTypes.ENUM('new', 'contacted', 'responded', 'qualified', 'converted', 'rejected'), defaultValue: 'new' },
     notes: DataTypes.TEXT,
-    lastContactedAt: DataTypes.DATE
+    lastContactedAt: DataTypes.DATE,
+    title: DataTypes.STRING,
+    linkedinUrl: DataTypes.STRING,
+    linkedinData: DataTypes.JSON,
+    enrichedAt: DataTypes.DATE
   });
 
   Prospect.associate = (models) => {

@@ -9,6 +9,7 @@ const clientAcquisition = require('./tools/client-acquisition');
 const serviceDelivery = require('./tools/service-delivery');
 const clientManagement = require('./tools/client-management');
 const csvParser = require('./utils/csv-parser');
+const linkedinEnricher = require('./utils/linkedin-profile-enricher');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -167,6 +168,101 @@ app.post('/api/prospects/import-csv', upload.single('file'), async (req, res) =>
         skipped: skipped
       }
     });
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// LinkedIn Profile Enrichment endpoint
+app.post('/api/prospects/:id/enrich', async (req, res) => {
+  try {
+    const prospect = await Prospect.findByPk(req.params.id);
+
+    if (!prospect) {
+      return res.status(404).json({ error: 'Prospect not found' });
+    }
+
+    if (!prospect.linkedinUrl) {
+      return res.status(400).json({ error: 'Prospect has no LinkedIn URL' });
+    }
+
+    if (!linkedinEnricher.isAvailable()) {
+      return res.status(503).json({ error: 'LinkedIn enrichment not configured. Add LINKEDIN_SESSION_COOKIE to environment variables.' });
+    }
+
+    // Enrich profile
+    const enrichedData = await linkedinEnricher.enrichProfile(prospect.linkedinUrl);
+
+    // Update prospect with enriched data
+    await prospect.update({
+      linkedinData: enrichedData,
+      enrichedAt: new Date()
+    });
+
+    res.json({
+      success: true,
+      prospect: {
+        id: prospect.id,
+        name: prospect.name,
+        email: prospect.email,
+        linkedinData: enrichedData
+      }
+    });
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Bulk enrich prospects with LinkedIn URLs
+app.post('/api/prospects/enrich-bulk', async (req, res) => {
+  try {
+    if (!linkedinEnricher.isAvailable()) {
+      return res.status(503).json({ error: 'LinkedIn enrichment not configured' });
+    }
+
+    const { prospectIds } = req.body;
+
+    if (!prospectIds || !Array.isArray(prospectIds)) {
+      return res.status(400).json({ error: 'prospectIds array required' });
+    }
+
+    const prospects = await Prospect.findAll({
+      where: {
+        id: prospectIds,
+        linkedinUrl: { [require('sequelize').Op.ne]: null }
+      }
+    });
+
+    const results = {
+      total: prospects.length,
+      enriched: 0,
+      failed: 0,
+      errors: []
+    };
+
+    for (const prospect of prospects) {
+      try {
+        const enrichedData = await linkedinEnricher.enrichProfile(prospect.linkedinUrl);
+        await prospect.update({
+          linkedinData: enrichedData,
+          enrichedAt: new Date()
+        });
+        results.enriched++;
+
+        // Wait 5 seconds between requests to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 5000));
+      } catch (error) {
+        results.failed++;
+        results.errors.push({
+          prospectId: prospect.id,
+          error: error.message
+        });
+      }
+    }
+
+    res.json(results);
 
   } catch (error) {
     res.status(500).json({ error: error.message });
