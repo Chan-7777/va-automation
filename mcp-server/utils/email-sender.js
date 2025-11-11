@@ -1,22 +1,32 @@
-const { Resend } = require('resend');
+const nodemailer = require('nodemailer');
 
 class EmailSender {
   constructor() {
-    this.resend = new Resend(process.env.RESEND_API_KEY);
+    // Create Gmail SMTP transporter
+    this.transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.YOUR_EMAIL,
+        pass: process.env.GMAIL_APP_PASSWORD
+      }
+    });
   }
 
   async sendEmail(to, subject, text) {
     try {
-      await this.resend.emails.send({
-        from: `${process.env.YOUR_NAME} <onboarding@resend.dev>`,
+      const info = await this.transporter.sendMail({
+        from: `${process.env.YOUR_NAME} <${process.env.YOUR_EMAIL}>`,
         to,
         subject,
-        text
+        text,
+        replyTo: process.env.YOUR_EMAIL
       });
-      return { success: true };
+
+      console.log('Email sent successfully:', info.messageId);
+      return { success: true, messageId: info.messageId };
     } catch (error) {
       console.error('Email error:', error);
-      return { success: false, error };
+      return { success: false, error: error.message };
     }
   }
 }
