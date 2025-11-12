@@ -12,6 +12,7 @@ module.exports = (sequelize) => {
     status: { type: DataTypes.ENUM('new', 'contacted', 'responded', 'qualified', 'converted', 'rejected'), defaultValue: 'new' },
     notes: DataTypes.TEXT,
     lastContactedAt: DataTypes.DATE,
+    outreachCount: { type: DataTypes.INTEGER, defaultValue: 0 },
     title: DataTypes.STRING,
     linkedinUrl: DataTypes.STRING,
     linkedinData: DataTypes.JSON,

@@ -10,6 +10,7 @@ const serviceDelivery = require('./tools/service-delivery');
 const clientManagement = require('./tools/client-management');
 const csvParser = require('./utils/csv-parser');
 const linkedinEnricher = require('./utils/linkedin-profile-enricher');
+const AutomatedProspecting = require('./services/automated-prospecting');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -75,6 +76,9 @@ app.post('/api/outreach', async (req, res) => {
   }
 });
 
+// Initialize automated prospecting (global instance for API endpoints)
+let automatedProspectingInstance = null;
+
 // NEW: Automated outreach endpoints
 app.post('/api/automation/daily-outreach', async (req, res) => {
   try {
@@ -97,6 +101,101 @@ app.post('/api/automation/follow-ups', async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+// NEW: Automated prospecting endpoints
+app.post('/api/automation/prospect', async (req, res) => {
+  try {
+    if (!automatedProspectingInstance) {
+      automatedProspectingInstance = new AutomatedProspecting(sequelize);
+    }
+    const result = await automatedProspectingInstance.dailyProspecting();
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/automation/ai-outreach', async (req, res) => {
+  try {
+    if (!automatedProspectingInstance) {
+      automatedProspectingInstance = new AutomatedProspecting(sequelize);
+    }
+    const { limit } = req.body;
+    const result = await automatedProspectingInstance.sendDailyOutreach(limit || 20);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// NEW: Morning wake-up summary
+app.get('/api/automation/morning-summary', async (req, res) => {
+  try {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Get overnight stats (since midnight)
+    const [
+      newProspects,
+      emailsSent,
+      responses,
+      activeClients,
+      revenueThisMonth
+    ] = await Promise.all([
+      Prospect.count({
+        where: {
+          createdAt: { [require('sequelize').Op.gte]: today }
+        }
+      }),
+      Prospect.count({
+        where: {
+          status: 'contacted',
+          lastContactedAt: { [require('sequelize').Op.gte]: today }
+        }
+      }),
+      ReviewQueue.count({
+        where: {
+          createdAt: { [require('sequelize').Op.gte]: today },
+          status: 'pending'
+        }
+      }),
+      Client.count({ where: { status: 'active' } }),
+      Invoice.sum('amount', {
+        where: {
+          status: 'paid',
+          createdAt: {
+            [require('sequelize').Op.gte]: new Date(today.getFullYear(), today.getMonth(), 1)
+          }
+        }
+      })
+    ]);
+
+    res.json({
+      greeting: getGreeting(),
+      overnight: {
+        prospectsFound: newProspects,
+        emailsSent: emailsSent,
+        responsesReceived: responses
+      },
+      business: {
+        activeClients: activeClients,
+        revenueThisMonth: revenueThisMonth || 0
+      },
+      nextActions: responses > 0 ?
+        `You have ${responses} new prospect responses to review!` :
+        'No new responses yet. Keep the automation running!'
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning!';
+  if (hour < 17) return 'Good afternoon!';
+  return 'Good evening!';
+}
 
 app.get('/api/automation/stats', async (req, res) => {
   try {
@@ -405,21 +504,37 @@ app.use((err, req, res, next) => {
 async function startAutomation() {
   console.log('Starting automation processes...');
 
-  // Daily outreach - 9 AM every day (finds 20 new prospects and sends emails)
-  cron.schedule('0 9 * * *', async () => {
-    console.log('Running daily outreach campaign');
+  // Initialize automated prospecting service
+  const automatedProspecting = new AutomatedProspecting(sequelize);
+
+  // PROSPECTING: 10 PM IST (11:30 AM US EST) - Find 50+ new prospects
+  // Runs while you're winding down for the day in India, US is in mid-day
+  cron.schedule('0 22 * * *', async () => {
+    console.log('🤖 [US Hours] Running automated prospecting...');
     try {
-      const targetCity = process.env.TARGET_MARKET || 'Chicago';
-      const result = await clientAcquisition.runDailyOutreach(targetCity, 20);
-      console.log(`✓ Outreach complete: Found ${result.found} prospects, sent ${result.sent} emails`);
+      const result = await automatedProspecting.dailyProspecting();
+      console.log(`✓ Prospecting complete: ${result.prospectsFound} new prospects found`);
     } catch (error) {
-      console.error('Daily outreach error:', error);
+      console.error('Automated prospecting error:', error);
     }
   });
 
-  // Follow-ups - 2 PM every day (follow up with prospects from 3+ days ago)
-  cron.schedule('0 14 * * *', async () => {
-    console.log('Running automated follow-ups');
+  // OUTREACH: 11 PM IST (12:30 PM US EST) - Send AI-personalized emails to new prospects
+  // Runs while you're sleeping, US prospects are at their desk checking email
+  cron.schedule('0 23 * * *', async () => {
+    console.log('📧 [US Hours] Running AI-powered outreach...');
+    try {
+      const result = await automatedProspecting.sendDailyOutreach(20);
+      console.log(`✓ Outreach complete: Sent ${result.sent} personalized emails`);
+    } catch (error) {
+      console.error('Automated outreach error:', error);
+    }
+  });
+
+  // FOLLOW-UPS: 1 AM IST (2:30 PM US EST) - Follow up with prospects from 3+ days ago
+  // Deep in your sleep, US prospects getting afternoon follow-ups
+  cron.schedule('0 1 * * *', async () => {
+    console.log('🔄 [US Hours] Running automated follow-ups...');
     try {
       const results = await clientAcquisition.sendFollowUps();
       console.log(`✓ Follow-ups sent: ${results.filter(r => r.success).length}`);
@@ -428,20 +543,29 @@ async function startAutomation() {
     }
   });
 
-  // Service delivery - 6 AM every day (for existing clients)
+  // SERVICE DELIVERY: 6 AM IST (7:30 PM US EST previous day) - Work delivery for clients
+  // You're waking up, their work day is ending, they get their reports
   cron.schedule('0 6 * * *', async () => {
-    console.log('Running daily service delivery');
+    console.log('📊 [Client Delivery] Generating daily reports...');
     try {
+      // Service delivery for active clients
       await teamManagement.assignTasks();
     } catch (error) {
       console.error('Service delivery error:', error);
     }
   });
 
-  console.log('✓ Automation scheduled:');
-  console.log('  - Daily outreach: 9 AM');
-  console.log('  - Follow-ups: 2 PM');
-  console.log('  - Service delivery: 6 AM');
+  console.log('✓ Automation scheduled (INDIA TIMEZONE):');
+  console.log('  - 10:00 PM IST: Automated prospecting (50+ prospects found)');
+  console.log('  - 11:00 PM IST: AI-powered outreach (20 emails sent)');
+  console.log('  - 01:00 AM IST: Automated follow-ups');
+  console.log('  - 06:00 AM IST: Client service delivery');
+  console.log('');
+  console.log('💡 While you sleep, your business runs in US hours:');
+  console.log('  - US 11:30 AM: Finding prospects');
+  console.log('  - US 12:30 PM: Sending outreach emails');
+  console.log('  - US 02:30 PM: Following up');
+  console.log('  - Wake up to responses in your inbox!');
 }
 
 async function init() {

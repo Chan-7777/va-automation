@@ -106,8 +106,11 @@ class LinkedInScraper {
    * Generate demo prospects for testing (when scraping fails)
    */
   getDemoProspects(query, limit = 20) {
-    const cities = ['Chicago', 'New York', 'Los Angeles', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'Dallas'];
-    const city = cities.find(c => query.toLowerCase().includes(c.toLowerCase())) || 'US';
+    const cities = [
+      'Chicago, IL', 'New York, NY', 'Los Angeles, CA', 'Houston, TX',
+      'Phoenix, AZ', 'Philadelphia, PA', 'San Antonio, TX', 'Dallas, TX',
+      'Austin, TX', 'Miami, FL', 'Atlanta, GA', 'Denver, CO'
+    ];
 
     const firstNames = ['Michael', 'David', 'James', 'Robert', 'John', 'Jennifer', 'Sarah', 'Lisa', 'Karen', 'Emily',
                         'Daniel', 'Matthew', 'Christopher', 'Jessica', 'Amanda', 'Ashley', 'Melissa', 'Michelle', 'Kimberly', 'Laura'];
@@ -120,10 +123,12 @@ class LinkedInScraper {
       const lastName = lastNames[i % lastNames.length];
       const name = `${firstName} ${lastName}`;
       const slug = `${firstName.toLowerCase()}-${lastName.toLowerCase()}-${Math.floor(Math.random() * 9999)}`;
+      const location = cities[i % cities.length];
 
       prospects.push({
         name: name,
         linkedinUrl: `https://linkedin.com/in/${slug}`,
+        location: location,
         source: 'linkedin'
       });
     }
